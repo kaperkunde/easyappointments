@@ -12,6 +12,8 @@ developers to maintain and readjust their custom modifications on the main proje
 
 ### Fixed
 
+- Timezone labels for older timezone names such as Asia/Calcutta are shown again on servers whose timezone database no longer includes them
+- Providers, admins and secretaries no longer receive a calendar invite they cannot accept, and customer invitations are now recognised as proper scheduling requests by calendar apps without a wrong time zone definition
 - Security: The production Docker image now runs PHP 8.2.35, which fixes the critical PHP2Shell remote code execution vulnerabilities (CVE-2026-109618, CVE-2026-109619)
 
 ## [1.6.1] - 2026-10-12
