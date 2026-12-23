@@ -56,14 +56,21 @@ class Ics_file
      * @param array $customer Customer data.
      * @param string $method iTIP method: REQUEST (customer, RSVP expected) or PUBLISH (provider, admins and
      * secretaries; an "add to calendar" event without RSVP, as the provider is the organizer).
+     * @param string $appointment_link Absolute reschedule/cancel URL of the recipient, empty for adding no link.
      *
      * @return string Returns the contents of the ICS file.
      *
      * @throws CalendarEventException
      * @throws Exception
      */
-    public function get_stream(array $appointment, array $service, array $provider, array $customer, string $method = 'REQUEST'): string
-    {
+    public function get_stream(
+        array $appointment,
+        array $service,
+        array $provider,
+        array $customer,
+        string $method = 'REQUEST',
+        string $appointment_link = '',
+    ): string {
         $is_publish = strtoupper($method) === 'PUBLISH';
 
         $appointment_timezone = new DateTimeZone($provider['timezone']);
@@ -83,22 +90,29 @@ class Ics_file
             ->setUid($appointment['id_caldav_calendar'] ?: $this->generate_uid($appointment['id']))
             ->setSequence($this->generate_sequence($appointment['update_datetime'] ?? null));
 
-        if (!empty($service['location'])) {
+        $calendar_location = get_appointment_calendar_location($appointment, $service);
+
+        if ($calendar_location !== '') {
             $location = new Location();
-            $location->setName((string) $service['location']);
+            $location->setName($calendar_location);
             $event->addLocation($location);
         }
 
-        $meeting_link_content = [];
+        $link_content = [];
 
         if (!empty($appointment['meeting_link'])) {
-            $meeting_link_content[] = '';
-            $meeting_link_content[] = lang('meeting_link') . ': ' . $appointment['meeting_link'];
-            $meeting_link_content[] = '';
+            $link_content[] = '';
+            $link_content[] = lang('meeting_link') . ': ' . $appointment['meeting_link'];
+            $link_content[] = '';
+        }
+
+        if ($appointment_link !== '') {
+            $link_content[] = lang('reschedule_or_cancel_appointment') . ': ' . $appointment_link;
+            $link_content[] = '';
         }
 
         $description = [
-            ...$meeting_link_content,
+            ...$link_content,
             '',
             lang('provider'),
             '',

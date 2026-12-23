@@ -384,6 +384,8 @@ class Booking extends EA_Controller
             $customer = $post_data['customer'] ?? [];
             $manage_mode = filter_var($post_data['manage_mode'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
+            $existing_meeting_link = null;
+
             // Security: Verify hash when updating an existing appointment
             if ($manage_mode && !empty($appointment['id'])) {
                 $appointment_hash = $post_data['appointment_hash'] ?? '';
@@ -401,6 +403,8 @@ class Booking extends EA_Controller
                 if (empty($existing_appointments)) {
                     throw new RuntimeException('Invalid appointment hash or appointment not found.');
                 }
+
+                $existing_meeting_link = $existing_appointments[0]['meeting_link'] ?? null;
             }
 
             // Validate required appointment fields
@@ -514,9 +518,10 @@ class Booking extends EA_Controller
                 }
             }
 
-            // Jitsi integration: if enabled, generate a Jitsi meeting link for the appointment
+            // Jitsi integration: if enabled, generate a Jitsi meeting link for the appointment. A rescheduled one keeps
+            // its link, so that the invites that were already sent remain valid.
             if (setting('jitsi_enabled') === '1') {
-                $appointment['meeting_link'] = $this->jitsi_client->generate_link();
+                $appointment['meeting_link'] = $existing_meeting_link ?: $this->jitsi_client->generate_link();
             }
 
             if (empty($appointment['location']) && !empty($service['location'])) {
