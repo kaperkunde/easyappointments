@@ -166,7 +166,7 @@ class Notifications
                         $provider_link,
                         $admin['email'],
                         $publish_ics_stream,
-                        $admin['timezone'],
+                        $this->get_staff_timezone($admin, $provider),
                         'PUBLISH',
                     );
                 } catch (Throwable $e) {
@@ -203,7 +203,7 @@ class Notifications
                         $provider_link,
                         $secretary['email'],
                         $publish_ics_stream,
-                        $secretary['timezone'],
+                        $this->get_staff_timezone($secretary, $provider),
                         'PUBLISH',
                     );
                 } catch (Throwable $e) {
@@ -308,7 +308,7 @@ class Notifications
                         $settings,
                         $admin['email'],
                         $cancellation_reason,
-                        $admin['timezone'],
+                        $this->get_staff_timezone($admin, $provider),
                     );
                 } catch (Throwable $e) {
                     $this->log_exception($e, 'appointment-deleted to admin', $appointment['id'] ?? null);
@@ -339,7 +339,7 @@ class Notifications
                         $settings,
                         $secretary['email'],
                         $cancellation_reason,
-                        $secretary['timezone'],
+                        $this->get_staff_timezone($secretary, $provider),
                     );
                 } catch (Throwable $e) {
                     $this->log_exception($e, 'appointment-deleted to secretary', $appointment['id'] ?? null);
@@ -358,6 +358,28 @@ class Notifications
             config(['language' => $current_language ?? 'english']);
             $this->CI->lang->load('translations');
         }
+    }
+
+    /**
+     * Get the timezone to use in the emails that admins and secretaries receive about a provider's appointment.
+     *
+     * "UTC" is what the installation and the database assign to users that never selected a timezone, so it is treated
+     * as "not set" and the timezone of the provider is used instead.
+     *
+     * @param array $user Admin or secretary data.
+     * @param array $provider Provider data.
+     *
+     * @return string|null
+     */
+    protected function get_staff_timezone(array $user, array $provider): ?string
+    {
+        $timezone = $user['timezone'] ?? null;
+
+        if (empty($timezone) || $timezone === 'UTC') {
+            return $provider['timezone'] ?? $timezone;
+        }
+
+        return $timezone;
     }
 
     private function log_exception(Throwable $e, string $message, ?int $appointment_id): void
