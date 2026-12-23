@@ -573,6 +573,13 @@ class Booking extends EA_Controller
 
             $this->appointments_model->only($appointment, $this->allowed_appointment_fields);
 
+            if ($manage_mode && !empty($appointment['id'])) {
+                $this->synchronization->remove_appointment_on_provider_change(
+                    $appointment['id'],
+                    $appointment['id_users_provider'],
+                );
+            }
+
             $appointment_id = $this->appointments_model->save($appointment);
             $appointment = $this->appointments_model->find($appointment_id);
 

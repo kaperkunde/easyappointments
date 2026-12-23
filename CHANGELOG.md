@@ -12,6 +12,7 @@ developers to maintain and readjust their custom modifications on the main proje
 
 ### Fixed
 
+- Moving a synced appointment to another provider on the booking page or through the API now removes the old calendar event and creates one for the new provider, instead of the appointment being deleted by the next synchronization
 - Appointment emails to admins and secretaries who never selected a timezone now show the times in the timezone of the provider instead of UTC, and emails to customers without a timezone do the same
 - Timezone labels for older timezone names such as Asia/Calcutta are shown again on servers whose timezone database no longer includes them
 - Providers, admins and secretaries no longer receive a calendar invite they cannot accept, and customer invitations are now recognised as proper scheduling requests by calendar apps without a wrong time zone definition
