@@ -61,7 +61,7 @@ class Email_messages
      * @param string $appointment_link Appointment unique URL.
      * @param string $recipient_email Recipient email address.
      * @param string $ics_stream ICS file contents.
-     * @param string|null $timezone Custom timezone.
+     * @param string|null $timezone Recipient timezone (defaults to the provider timezone).
      * @param string $ics_method iTIP method of the ICS stream (REQUEST or PUBLISH).
      *
      * @throws DateInvalidTimeZoneException
@@ -82,13 +82,15 @@ class Email_messages
         ?string $timezone = null,
         string $ics_method = 'REQUEST',
     ): void {
+        $timezone = $timezone ?: $provider['timezone'];
+
         $appointment_timezone = new DateTimeZone($provider['timezone']);
 
         $appointment_start = new DateTime($appointment['start_datetime'], $appointment_timezone);
 
         $appointment_end = new DateTime($appointment['end_datetime'], $appointment_timezone);
 
-        if ($timezone && $timezone !== $provider['timezone']) {
+        if ($timezone !== $provider['timezone']) {
             $custom_timezone = new DateTimeZone($timezone);
 
             $appointment_start->setTimezone($custom_timezone);
@@ -136,7 +138,7 @@ class Email_messages
      * @param array $settings App settings.
      * @param string $recipient_email Recipient email address.
      * @param string|null $reason Removal reason.
-     * @param string|null $timezone Custom timezone.
+     * @param string|null $timezone Recipient timezone (defaults to the provider timezone).
      *
      * @throws DateInvalidTimeZoneException
      * @throws DateMalformedStringException
@@ -152,13 +154,15 @@ class Email_messages
         ?string $reason = null,
         ?string $timezone = null,
     ): void {
+        $timezone = $timezone ?: $provider['timezone'];
+
         $appointment_timezone = new DateTimeZone($provider['timezone']);
 
         $appointment_start = new DateTime($appointment['start_datetime'], $appointment_timezone);
 
         $appointment_end = new DateTime($appointment['end_datetime'], $appointment_timezone);
 
-        if ($timezone && $timezone !== $provider['timezone']) {
+        if ($timezone !== $provider['timezone']) {
             $custom_timezone = new DateTimeZone($timezone);
 
             $appointment_start->setTimezone($custom_timezone);
