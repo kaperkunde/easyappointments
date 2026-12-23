@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class IcsFileTest extends TestCase
 {
-    private function stream(string $method): string
+    private function stream(string $method, array $overrides = [], string $link = ''): string
     {
         require_once APPPATH . 'libraries/Ics_file.php';
 
@@ -48,9 +48,10 @@ class IcsFileTest extends TestCase
             'update_datetime' => '2026-12-14 09:00:00',
             'notes' => '',
             'meeting_link' => null,
+            ...$overrides,
         ];
 
-        return $ics_file->get_stream($appointment, ['name' => 'Checkup', 'location' => ''], $provider, $customer, $method);
+        return $ics_file->get_stream($appointment, ['name' => 'Checkup', 'location' => ''], $provider, $customer, $method, $link);
     }
 
     public function testProviderStreamIsPublishWithoutRsvp()
@@ -80,5 +81,20 @@ class IcsFileTest extends TestCase
             $this->assertStringNotContainsString('BYDAY=1SU', $ics);
             $this->assertMatchesRegularExpression('/DTSTART:\d{8}T\d{6}Z/', $ics);
         }
+    }
+
+    public function testStreamContainsTheAppointmentLocationAndLinks()
+    {
+        $ics = $this->stream(
+            'REQUEST',
+            ['location' => 'Office', 'meeting_link' => 'https://meet.jit.si/abc'],
+            'https://book.example.org/index.php/booking/reschedule/abc',
+        );
+
+        // Long lines are folded.
+        $ics = preg_replace('/\r?\n[ \t]/', '', $ics);
+
+        $this->assertStringContainsString('LOCATION:Office\\, https://meet.jit.si/abc', $ics);
+        $this->assertStringContainsString('https://book.example.org/index.php/booking/reschedule/abc', $ics);
     }
 }

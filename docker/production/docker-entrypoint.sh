@@ -10,6 +10,20 @@
 # @link        https://easyappointments.org
 # -----------------------------------------------------------------------------
 
+# Outgoing links are rooted at BASE_URL. If it has no absolute URL, use the one that Coolify provides to the container.
+for base_url_candidate in "${BASE_URL:-}" "${COOLIFY_URL:-}" "${COOLIFY_FQDN:-}"; do
+    base_url_candidate="${base_url_candidate%%,*}"
+
+    if [[ "${base_url_candidate}" =~ ^https?://[^/] ]]; then
+        BASE_URL="${base_url_candidate}"
+        break
+    fi
+done
+
+if ! [[ "${BASE_URL:-}" =~ ^https?://[^/] ]]; then
+    echo "BASE_URL is not an absolute URL; emails and invites will not contain any links." >&2
+fi
+
 cat <<EOF >/var/www/html/config.php
 <?php
 class Config {

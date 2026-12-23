@@ -212,7 +212,7 @@ class Google_sync
         $event = new Google_Service_Calendar_Event();
         $event->setSummary(!empty($service) ? $service['name'] : 'Unavailable');
         $event->setDescription($appointment['notes']);
-        $event->setLocation($appointment['location'] ?? $settings['company_name']);
+        $event->setLocation(get_appointment_calendar_location($appointment, $service));
 
         $timezone = new DateTimeZone($provider['timezone']);
 
@@ -239,7 +239,9 @@ class Google_sync
         }
 
         // Add Google Meet conferencing if enabled
-        if (filter_var(setting('google_meet_link_generation'), FILTER_VALIDATE_BOOLEAN)) {
+        $is_meet_requested = $this->is_google_meet_needed($appointment);
+
+        if ($is_meet_requested) {
             $conference_data = new Google_Service_Calendar_ConferenceData();
             $create_request = new Google_Service_Calendar_CreateConferenceRequest();
             $create_request->setRequestId(uniqid('meet_', true));
@@ -256,7 +258,7 @@ class Google_sync
         ]);
 
         // If Google Meet was enabled and a link was generated, update the appointment's meeting_link
-        if (filter_var(setting('google_meet_link_generation'), FILTER_VALIDATE_BOOLEAN)) {
+        if ($is_meet_requested) {
             $meeting_link = $this->get_meeting_link($created_event, $provider['settings']['google_calendar']);
 
             if ($meeting_link) {
@@ -298,7 +300,7 @@ class Google_sync
 
         $event->setSummary($service['name']);
         $event->setDescription($appointment['notes']);
-        $event->setLocation($appointment['location'] ?? $settings['company_name']);
+        $event->setLocation(get_appointment_calendar_location($appointment, $service));
 
         $timezone = new DateTimeZone($provider['timezone']);
 
@@ -325,10 +327,9 @@ class Google_sync
         }
 
         // Add Google Meet conferencing if enabled and event doesn't already have one
-        if (
-            filter_var(setting('google_meet_link_generation'), FILTER_VALIDATE_BOOLEAN) &&
-            !$event->getConferenceData()
-        ) {
+        $is_meet_requested = $this->is_google_meet_needed($appointment) && !$event->getConferenceData();
+
+        if ($is_meet_requested) {
             $conference_data = new Google_Service_Calendar_ConferenceData();
             $create_request = new Google_Service_Calendar_CreateConferenceRequest();
             $create_request->setRequestId(uniqid('meet_', true));
@@ -348,8 +349,8 @@ class Google_sync
 
         // If Google Meet was enabled and a link was generated, update the appointment's meeting_link
         if (
-            filter_var(setting('google_meet_link_generation'), FILTER_VALIDATE_BOOLEAN) &&
-            empty($appointment['meeting_link'])
+            $is_meet_requested ||
+            ($this->is_google_meet_needed($appointment) && empty($appointment['meeting_link']))
         ) {
             $meeting_link = $this->get_meeting_link($updated_event, $provider['settings']['google_calendar']);
 
@@ -360,6 +361,26 @@ class Google_sync
         }
 
         return $updated_event;
+    }
+
+    /**
+     * Check whether the event of an appointment should get a Google Meet conference.
+     *
+     * An appointment that already has another meeting link (e.g. Jitsi) keeps it, as a second one on the Google Calendar
+     * event would contradict the emails.
+     *
+     * @param array $appointment Appointment data.
+     *
+     * @return bool
+     */
+    protected function is_google_meet_needed(array $appointment): bool
+    {
+        if (!filter_var(setting('google_meet_link_generation'), FILTER_VALIDATE_BOOLEAN)) {
+            return false;
+        }
+
+        return empty($appointment['meeting_link']) ||
+            parse_url($appointment['meeting_link'], PHP_URL_HOST) === 'meet.google.com';
     }
 
     /**
@@ -616,8 +637,6 @@ class Google_sync
 
         $provider = $this->CI->providers_model->find($appointment['id_users_provider']);
 
-        $customer = $this->CI->customers_model->find($appointment['id_users_customer']);
-
         $provider_timezone_instance = new DateTimeZone($provider['timezone']);
         $utc_timezone_instance = new DateTimeZone('UTC');
 
@@ -627,13 +646,20 @@ class Google_sync
         $appointment_end_instance = new DateTime($appointment['end_datetime'], $provider_timezone_instance);
         $appointment_end_instance->setTimezone($utc_timezone_instance);
 
-        // Collect invitees
-        $add = [$provider['email']];
-        if (!empty($customer['email'])) {
-            $add[] = $customer['email'];
+        $details = [];
+
+        if (!empty($appointment['meeting_link'])) {
+            $details[] = lang('meeting_link') . ': ' . $appointment['meeting_link'];
         }
 
-        // Base params (everything except add)
+        $appointment_link = get_customer_appointment_link($appointment, $service);
+
+        if ($appointment_link !== '') {
+            $details[] = 'View/Change Appointment: ' . $appointment_link;
+        }
+
+        // No guests are added on purpose: Google would send them another invitation from the customer's own account,
+        // possibly with a different meeting link, next to the notification of Easy!Appointments.
         $params = [
             'action' => 'TEMPLATE',
             'text' => $service['name'],
@@ -641,19 +667,11 @@ class Google_sync
                 $appointment_start_instance->format('Ymd\THis\Z') .
                 '/' .
                 $appointment_end_instance->format('Ymd\THis\Z'),
-            'location' => setting('company_name'),
-            'details' => 'View/Change Appointment: ' . trusted_site_url('booking/reschedule/' . $appointment['hash']),
+            'location' => get_appointment_calendar_location($appointment, $service),
+            'details' => implode("\n", $details),
         ];
 
-        // Build base query
-        $query = http_build_query($params);
-
-        // Append each guest separately
-        foreach ($add as $email) {
-            $query .= '&add=' . rawurlencode($email);
-        }
-
-        return 'https://calendar.google.com/calendar/render?' . $query;
+        return 'https://calendar.google.com/calendar/render?' . http_build_query($params);
     }
 
     /**

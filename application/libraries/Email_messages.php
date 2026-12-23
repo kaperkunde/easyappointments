@@ -60,7 +60,7 @@ class Email_messages
      * @param string $message Email message.
      * @param string $appointment_link Appointment unique URL.
      * @param string $recipient_email Recipient email address.
-     * @param string $ics_stream ICS file contents.
+     * @param string|null $ics_stream ICS file contents, NULL for sending no attachment.
      * @param string|null $timezone Recipient timezone (defaults to the provider timezone).
      * @param string $ics_method iTIP method of the ICS stream (REQUEST or PUBLISH).
      *
@@ -78,7 +78,7 @@ class Email_messages
         string $message,
         string $appointment_link,
         string $recipient_email,
-        string $ics_stream,
+        ?string $ics_stream,
         ?string $timezone = null,
         string $ics_method = 'REQUEST',
     ): void {
@@ -118,12 +118,14 @@ class Email_messages
 
         $php_mailer = $this->get_php_mailer($recipient_email, $subject, $html);
 
-        $php_mailer->addStringAttachment(
-            $ics_stream,
-            'invitation.ics',
-            PHPMailer::ENCODING_BASE64,
-            'text/calendar; charset=UTF-8; method=' . strtoupper($ics_method),
-        );
+        if ($ics_stream !== null) {
+            $php_mailer->addStringAttachment(
+                $ics_stream,
+                'invitation.ics',
+                PHPMailer::ENCODING_BASE64,
+                'text/calendar; charset=UTF-8; method=' . strtoupper($ics_method),
+            );
+        }
 
         $php_mailer->send();
     }

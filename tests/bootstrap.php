@@ -20,6 +20,8 @@ require_once APPPATH . 'helpers/validation_helper.php';
 define('DB_SLUG_PROVIDER', 'provider');
 define('DB_SLUG_SECRETARY', 'secretary');
 
+class CI_Controller {}
+
 $GLOBALS['ea_test_session'] = [];
 $GLOBALS['ea_test_records'] = [];
 $GLOBALS['ea_test_secretary_providers'] = [];
@@ -48,6 +50,8 @@ function setting(array|string|null $key = null, mixed $default = null): mixed
 
     return $GLOBALS['ea_test_settings'][$key] ?? $default;
 }
+
+function log_message(string $level, string $message): void {}
 
 function abort(int $code, string $message = ''): void
 {
@@ -107,3 +111,4 @@ function &get_instance(): object
 
 require_once APPPATH . 'helpers/permission_helper.php';
 require_once APPPATH . 'helpers/security_helper.php';
+require_once APPPATH . 'helpers/appointment_helper.php';

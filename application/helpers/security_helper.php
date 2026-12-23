@@ -213,16 +213,26 @@ if (!function_exists('trusted_site_url')) {
      *
      * @param string $uri Relative URI, e.g. 'recovery/reset?token=abc'.
      * @param string|null $index_page Front-controller segment; falls back to config when null.
+     * @param string|null $base_url Base URL; falls back to Config::BASE_URL when null.
      *
-     * @return string Absolute URL rooted at Config::BASE_URL.
+     * @return string Absolute URL rooted at Config::BASE_URL, or an empty string if that is not an absolute URL (a
+     * relative link does not work outside of the app and the Host header must not be trusted instead).
      */
-    function trusted_site_url(string $uri = '', ?string $index_page = null): string
+    function trusted_site_url(string $uri = '', ?string $index_page = null, ?string $base_url = null): string
     {
+        $base_url ??= Config::BASE_URL;
+
+        if (!preg_match('#^https?://[^/]#i', $base_url)) {
+            log_message('error', 'Could not create an outgoing link, BASE_URL must be an absolute http(s) URL.');
+
+            return '';
+        }
+
         if ($index_page === null) {
             $index_page = get_instance()->config->item('index_page');
         }
 
-        $base = rtrim(Config::BASE_URL, '/') . '/';
+        $base = rtrim($base_url, '/') . '/';
 
         if (!empty($index_page)) {
             $base .= $index_page . '/';

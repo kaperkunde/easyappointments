@@ -134,6 +134,11 @@ class Recovery extends EA_Controller
                     // Root the emailed link at the operator-configured base URL, not the
                     // client-supplied Host header (host-header injection -> token disclosure).
                     $reset_link = trusted_site_url('recovery/reset?token=' . $reset_data['token']);
+
+                    if ($reset_link === '') {
+                        throw new RuntimeException('The password reset link could not be created.');
+                    }
+
                     $settings = [
                         'company_name' => setting('company_name'),
                         'company_link' => setting('company_link'),
@@ -148,7 +153,9 @@ class Recovery extends EA_Controller
                 // Log the actual error but don't reveal it to the user
                 log_message(
                     'info',
-                    'Password recovery attempted for non-existent user: ' .
+                    'Password recovery failed (' .
+                        $e->getMessage() .
+                        ') for user: ' .
                         $username .
                         ' / ' .
                         $email .

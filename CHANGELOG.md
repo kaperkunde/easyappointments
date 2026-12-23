@@ -12,10 +12,18 @@ developers to maintain and readjust their custom modifications on the main proje
 
 ### Fixed
 
+- Moving a synced appointment to another provider on the booking page or through the API now removes the old calendar event and creates one for the new provider, instead of the appointment being deleted by the next synchronization
 - Appointment emails to admins and secretaries who never selected a timezone now show the times in the timezone of the provider instead of UTC, and emails to customers without a timezone do the same
 - Timezone labels for older timezone names such as Asia/Calcutta are shown again on servers whose timezone database no longer includes them
 - Providers, admins and secretaries no longer receive a calendar invite they cannot accept, and customer invitations are now recognised as proper scheduling requests by calendar apps without a wrong time zone definition
 - Security: The production Docker image now runs PHP 8.2.35, which fixes the critical PHP2Shell remote code execution vulnerabilities (CVE-2026-109618, CVE-2026-109619)
+- Everyone gets a single email per booking change, even when the same address belongs to a provider, an admin and a secretary
+- Adding a booking to Google Calendar from the confirmation page no longer sends the provider a second invitation from the customer's own account
+- Providers whose calendar is synced no longer get an additional calendar file with the booking email, as the event is already in their calendar
+- Emails, calendar invites and Google Calendar events now show the same location and meeting link, and calendar invites include the link for rescheduling or cancelling
+- Rescheduling a booking keeps its Jitsi meeting link, and a booking with a Jitsi link no longer gets an additional Google Meet link
+- Emails are sent again to customers without a timezone, using the timezone of the provider
+- Links in emails and invites are always full URLs; if BASE_URL is not a full URL the link is left out and the problem is logged, and the Docker image falls back to the URL provided by Coolify
 
 ## [1.6.1] - 2026-10-12
 

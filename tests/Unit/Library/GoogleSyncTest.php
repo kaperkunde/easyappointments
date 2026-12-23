@@ -98,4 +98,73 @@ class GoogleSyncTest extends TestCase
     {
         $this->assertNull($this->get_meeting_link($this->event(null)));
     }
+
+    public function testAddToGoogleUrlHasSameDetailsAndNoGuests()
+    {
+        require_once APPPATH . 'libraries/Google_sync.php';
+
+        if (!function_exists('lang')) {
+            eval('function lang(string $line, string $for = "", array $attributes = []): string { return $line; }');
+        }
+
+        $model = fn(array $record) => new class ($record) {
+            public function __construct(private array $record) {}
+
+            public function find(int $id): array
+            {
+                return $this->record;
+            }
+        };
+
+        $CI = new class extends \CI_Controller {
+            public object $appointments_model;
+            public object $services_model;
+            public object $providers_model;
+        };
+
+        $CI->appointments_model = $model([
+            'id_services' => 1,
+            'id_users_provider' => 2,
+            'id_users_customer' => 3,
+            'start_datetime' => '2026-12-30 13:00:00',
+            'end_datetime' => '2026-12-30 13:30:00',
+            'hash' => 'abc',
+            'location' => 'Office',
+            'meeting_link' => 'https://meet.jit.si/abc',
+        ]);
+        $CI->services_model = $model(['name' => 'Chat', 'is_private' => 1]);
+        $CI->providers_model = $model(['email' => 'pat@example.org', 'timezone' => 'UTC']);
+
+        $reflection = new ReflectionClass(Google_sync::class);
+        $google_sync = $reflection->newInstanceWithoutConstructor();
+        $reflection->getProperty('CI')->setValue($google_sync, $CI);
+
+        parse_str(parse_url($google_sync->get_add_to_google_url(1), PHP_URL_QUERY), $params);
+
+        $this->assertArrayNotHasKey('add', $params);
+        $this->assertSame('Office, https://meet.jit.si/abc', $params['location']);
+        $this->assertSame('20261230T130000Z/20261230T133000Z', $params['dates']);
+        $this->assertStringContainsString('https://meet.jit.si/abc', $params['details']);
+    }
+
+    public function testGoogleMeetDoesNotReplaceAnotherMeetingLink()
+    {
+        require_once APPPATH . 'libraries/Google_sync.php';
+
+        $reflection = new ReflectionClass(Google_sync::class);
+        $google_sync = $reflection->newInstanceWithoutConstructor();
+        $is_needed = fn(?string $link) => $reflection
+            ->getMethod('is_google_meet_needed')
+            ->invoke($google_sync, ['meeting_link' => $link]);
+
+        setting(['google_meet_link_generation' => '1']);
+
+        $this->assertTrue($is_needed(null));
+        $this->assertTrue($is_needed('https://meet.google.com/abc-defg-hij'));
+        $this->assertFalse($is_needed('https://meet.jit.si/abc'));
+
+        setting(['google_meet_link_generation' => '0']);
+
+        $this->assertFalse($is_needed(null));
+    }
 }
