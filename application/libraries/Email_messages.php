@@ -61,7 +61,7 @@ class Email_messages
      * @param string $appointment_link Appointment unique URL.
      * @param string $recipient_email Recipient email address.
      * @param string|null $ics_stream ICS file contents, NULL for sending no attachment.
-     * @param string|null $timezone Custom timezone.
+     * @param string|null $timezone Recipient timezone (defaults to the provider timezone).
      * @param string $ics_method iTIP method of the ICS stream (REQUEST or PUBLISH).
      *
      * @throws DateInvalidTimeZoneException
@@ -140,7 +140,7 @@ class Email_messages
      * @param array $settings App settings.
      * @param string $recipient_email Recipient email address.
      * @param string|null $reason Removal reason.
-     * @param string|null $timezone Custom timezone.
+     * @param string|null $timezone Recipient timezone (defaults to the provider timezone).
      *
      * @throws DateInvalidTimeZoneException
      * @throws DateMalformedStringException
